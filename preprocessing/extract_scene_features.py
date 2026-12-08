@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.distance import cdist
 from scipy.spatial.transform import Rotation
 
-PARENT=Path(os.environ['MQP_ACTOR1_PARENT'])
+PARENT=Path(os.environ['MQP_VIEWGAUSS_PARENT'])
 SOURCE=Path(os.environ['MQP_SCENE_DIR'])
 ROOT=Path(os.environ['MQP_DATA_DIR'])
 PROJECT=Path(os.environ['MQP_BACKEND_DIR'])
@@ -130,7 +130,7 @@ def main():
         np.savez_compressed(ROOT/'cache'/f'{split}_inputs.npz',**a)
     np.savez_compressed(ROOT/'cache/poses.npz',poses=poses)
     alignment=dict(cal,checkpoint=str(checkpoint),checkpoint_sha256=sha(checkpoint))
-    save(ROOT/'data_manifest.json',dict(complete=True,scene='Actor1 matched reconstruction',frames=T,fps=FPS,history_frames=50,horizons=H.tolist(),origins_per_record=77,records=35,alignment=alignment,
+    save(ROOT/'data_manifest.json',dict(complete=True,scene='ViewGauss matched reconstruction',frames=T,fps=FPS,history_frames=50,horizons=H.tolist(),origins_per_record=77,records=35,alignment=alignment,
         source_reconstruction=str(SOURCE),timeline_sha256=sha(SOURCE/'timeline.json'),reconstruction_times=source_time.tolist(),
         input_contract='Observed head history ends at origin. Known video through each target is available. Measured future heads occur only in targets/supervision/evaluation.',
         motion_features='Backward differences per native playback step; primitive lag 5 playback samples (0.5 s). Six endpoint samples separated by 0.1 s; time encodings in seconds.',

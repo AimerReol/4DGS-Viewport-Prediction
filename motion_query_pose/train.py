@@ -40,6 +40,6 @@ def train_job(method,split,seed,d,number,supervision):
   status('training',jobs_completed=number,total_jobs=TOTAL,job=job,epoch=epoch,best_epoch=best_epoch,best_validation_pose_loss=best,job_elapsed_seconds=time.time()-began)
   if epoch%5==0:print(job,'epoch',epoch,'val',round(value,6),'render',round(curve[-1]['train_render_loss'],5),flush=True)
   if stale>=CONFIG['patience']:break
- meta=dict(candidate='A',method=ALIASES[method],split=split,seed=seed,history_frames=50,best_epoch=best_epoch,epochs=epoch,best_validation_pose_loss=best,parameters=sum(p.numel() for p in model.parameters()),seconds=time.time()-began,peak_reserved_gib=torch.cuda.max_memory_reserved()/2**30,source='fresh_Actor1_matched_reconstruction_10Hz_fit',data_manifest_sha256=sha(DATA/'data_manifest.json'))
+ meta=dict(candidate='A',method=ALIASES[method],split=split,seed=seed,history_frames=50,best_epoch=best_epoch,epochs=epoch,best_validation_pose_loss=best,parameters=sum(p.numel() for p in model.parameters()),seconds=time.time()-began,peak_reserved_gib=torch.cuda.max_memory_reserved()/2**30,source='fresh_ViewGauss_matched_reconstruction_10Hz_fit',data_manifest_sha256=sha(DATA/'data_manifest.json'))
  torch.save(dict(state=best_state,config=CONFIG,render_config=RENDER,metadata=meta,normalizers={k:d['arrays'][k] for k in ['x_mean','x_std','geometry_mean','geometry_std','y_scale','loss_scales']}),path.with_suffix('.tmp'));path.with_suffix('.tmp').replace(path)
  save_json(ROOT/'curves'/f'{job}.json',curve);print('DONE',job,json.dumps(meta),flush=True);return meta

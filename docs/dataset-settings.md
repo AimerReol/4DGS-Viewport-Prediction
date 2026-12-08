@@ -2,6 +2,8 @@
 
 两套实验使用相同的预测网络和损失。下表给出论文实验中实际使用的输入、训练目标及渲染设置。仓库当前的预处理示例、缓存检查和命令行使用 ViewGauss 的 10 Hz 配置；表中同时给出 GaussAV 的 30 Hz 配置，便于对照实现。
 
+运行 ViewGauss 场景预处理时，将 `MQP_VIEWGAUSS_PARENT` 设为存放 `head_protocol.json` 和 `accepted_alignment_A.json` 的目录。
+
 对照 GaussAV 配置时，[位姿窗口](../preprocessing/build_pose_windows.py)和[场景缓存](../preprocessing/extract_scene_features.py)决定哪些观测与目标配对。[帧偏移](../motion_query_pose/file_io.py)、[记忆采样](../motion_query_pose/pipeline.py)、[缓存检查](../motion_query_pose/cache_validation.py)及[渲染与划分配置](../motion_query_pose/config.py)需要与同一时间轴、记录数和镜头设置一致。
 
 | 设置 | ViewGauss | GaussAV |
