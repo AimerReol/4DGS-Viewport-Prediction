@@ -2,11 +2,11 @@
 
 [中文](#中文) · [English](#english)
 
-## 中文
+<a name="中文"></a>
 
 模型结合过去 5 秒的头部运动和预录制 4D 高斯场景，预测用户未来的观看位置与朝向。论文在 ViewGauss 和 GaussAV 上评估 1、3、5 秒的预测效果。
 
-### 数据集设置
+## 数据集设置
 
 | 设置 | [ViewGauss](https://github.com/Cedarleigh/ViewGauss-DataSet) | [GaussAV](https://github.com/hq2048/GaussAV) |
 | --- | --- | --- |
@@ -19,15 +19,15 @@
 
 帧索引从 0 开始，`T` 为视频总帧数。公开示例默认使用 ViewGauss 配置。
 
-### 代码入口
+## 代码入口
 
 [数据预处理](preprocessing/) · [视角预测模型](motion_query_pose/motion_query_predictor.py) · [训练](motion_query_pose/train.py) · [推理](motion_query_pose/predict.py) · [评测](motion_query_pose/metrics.py)
 
-## English
+<a name="english"></a>
 
 The model uses the past 5 seconds of head motion and a prerecorded 4D Gaussian scene to predict the viewer’s future head position and orientation. We evaluate predictions at 1, 3, and 5 seconds on ViewGauss and GaussAV.
 
-### Dataset settings
+## Dataset settings
 
 | Setting | [ViewGauss](https://github.com/Cedarleigh/ViewGauss-DataSet) | [GaussAV](https://github.com/hq2048/GaussAV) |
 | --- | --- | --- |
@@ -40,6 +40,6 @@ The model uses the past 5 seconds of head motion and a prerecorded 4D Gaussian s
 
 Frame indices start at 0, and `T` is the total number of video frames. The public example uses the ViewGauss configuration by default.
 
-### Code
+## Code
 
 [Preprocessing](preprocessing/) · [Viewport predictor](motion_query_pose/motion_query_predictor.py) · [Training](motion_query_pose/train.py) · [Inference](motion_query_pose/predict.py) · [Evaluation](motion_query_pose/metrics.py)
