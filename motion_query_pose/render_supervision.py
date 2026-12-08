@@ -51,6 +51,7 @@ class NativeRenderer:
    if len(self.lru)>2:self.lru.popitem(last=False)
   self.lru.move_to_end(frame);return self.lru[frame]
 
+ # 将冻结场景的均值和协方差一起变换到预测相机坐标系，使渲染差异可对位姿求导。
  def geometry(self,field,position,rotation,variant):
   w=self.flip@rotation.T@self.a
   means=(field[:,:3]@self.a.T+self.b-position)@rotation@self.flip
@@ -72,6 +73,7 @@ class NativeRenderer:
   return current_position+current_rotation@relative[:3],current_rotation@rotvec_matrix(relative[3:])
 
  def pair(self,frame,current_position,current_rotation,pred,true,probes,variant='RenderFull'):
+  # 预测与参考视图共享锚点伪颜色、目标帧和相机内参；参考视图只提供训练目标。
   colors=probes[self.labels]
   pp,pr=self.relative(current_position,current_rotation,pred)
   with torch.no_grad():
@@ -98,6 +100,7 @@ class Supervision:
   self.denominator=None
 
  def auxiliary(self,predicted_raw,target_raw,chosen,rng,variant):
+  # 每批抽取少量窗口和时距，用校准后的贡献图差异给相对位姿提供辅助梯度。
   selected=rng.choice(len(chosen),size=min(RENDER['samples_per_batch'],len(chosen)),replace=False)
   horizons=rng.integers(0,self.arrays['target'].shape[1],len(selected));terms=[];logged=[]
   for row,h in zip(selected,horizons):

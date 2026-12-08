@@ -24,6 +24,7 @@ def train_job(method,split,seed,d,number,supervision):
  began=time.time();best=float('inf');stale=0;curve=[]
  for epoch in range(1,CONFIG['epochs']+1):
   model.train();main_losses=[];aux_losses=[];ids=d['arrays']['split_train']
+  # 两组共享位姿损失。Full 在预热期间逐渐增大贡献图权重，NoRender 始终使用零权重。
   weight=0. if method=='Baseline' else RENDER['lambda_max']*min(epoch/RENDER['warmup_epochs'],1.)
   for step,chosen in enumerate(np.array_split(rng.permutation(ids),math.ceil(len(ids)/CONFIG['batch']))):
    pred=forward(model,d,chosen)['pose'];base=pose_loss(pred,d['y'][chosen],d['y_scale'],d['loss_scales']);loss=base
@@ -31,6 +32,7 @@ def train_job(method,split,seed,d,number,supervision):
     aux,value=supervision.auxiliary(pred*d['y_scale'],d['y'][chosen],chosen,aux_rng,method);loss=base+weight*aux;aux_losses.append(value)
    if not torch.isfinite(loss):raise FloatingPointError(job+' nonfinite loss')
    optimizer.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),CONFIG['grad_clip'],error_if_nonfinite=True);optimizer.step();main_losses.append(float(base.detach()))
+  # 两组按相同的验证位姿损失选取权重并早停。
   val=d['arrays']['split_val'];pred=predict(model,d,val);value=float(pose_loss(pred,d['y'][val],d['y_scale'],d['loss_scales']));assert np.isfinite(value)
   curve.append(dict(epoch=epoch,train_pose_loss=float(np.mean(main_losses)),train_render_loss=float(np.mean(aux_losses)) if aux_losses else 0.,render_weight=weight,validation_pose_loss=value))
   if value<best-1e-6:best,best_state,best_epoch,stale=value,copy.deepcopy(model.state_dict()),epoch,0

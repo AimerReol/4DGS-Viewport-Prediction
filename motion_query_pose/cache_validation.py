@@ -3,6 +3,7 @@ import numpy as np
 from .file_io import sha,HORIZONS
 
 def inspect_cache(root,splits):
+    # 逐项核对 10 Hz 缓存的时间轴、目标帧和数据划分，避免用错缓存后仍能得到形状相同的预测。
     manifest=json.loads((root/'data_manifest.json').read_text(encoding='utf-8'))
     assert manifest.get('complete') and manifest['fps']==10 and manifest['history_frames']==50
     np.testing.assert_array_equal(manifest['horizons'],HORIZONS)

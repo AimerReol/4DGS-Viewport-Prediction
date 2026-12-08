@@ -7,6 +7,7 @@ from .render_supervision import NativeRenderer,Supervision,probes,rotvec_matrix,
 from .predictor import Predictor
 from .pose_loss import pose_loss
 
+# 训练前核对相机变换、随机投影与真实锚点图的关系，以及损失对预测位姿的梯度。
 def main():
  runtime();wait_for_resources('preflight');r=NativeRenderer();rng=np.random.default_rng(2026101220);details={};began=time.time()
  a=dict(np.load(DATA/'cache/R1_inputs.npz'));sup=Supervision(r,a);h=len(HORIZONS)-1

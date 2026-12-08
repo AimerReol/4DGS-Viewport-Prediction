@@ -22,6 +22,7 @@ def main():
     from .config import DATA,ROOT,RENDER,CONFIG,ALIASES
     from .file_io import sha,save_json
     if DATA==ROOT or DATA in ROOT.parents:parser.error('Use an output directory outside the prepared data directory')
+    # 训练和推理共用缓存检查；需要渲染监督时，再加载后端与该缓存对应的校准结果。
     from .cache_validation import inspect_cache
     audit=inspect_cache(DATA,args.splits if args.command!='predict' else [args.split])
     if args.command=='inspect':print(json.dumps(audit,indent=2));return

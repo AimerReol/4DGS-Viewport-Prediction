@@ -19,6 +19,7 @@ def predict_checkpoint(checkpoint,split,part='test',device='cuda'):
     for begin in range(0,len(ids),CONFIG['batch']):chunks.append(forward(model,d,ids[begin:begin+CONFIG['batch']],encoded)['pose'])
     relative=(torch.cat(chunks)*d['y_scale']).cpu().numpy()
     poses=np.load(DATA/'cache/poses.npz')['poses'];users=a['users'][ids];origins=a['origins'][ids]
+    # 以最后一次观测为起点，把预测的相对平移与旋转变换到世界坐标，再与目标位姿比较。
     current=poses[users,origins];rotation=Rotation.from_quat(current[:,3:])
     position=current[:,None,:3]+np.einsum('bij,bhj->bhi',rotation.as_matrix(),relative[...,:3])
     quaternion=(Rotation.from_quat(np.repeat(current[:,3:],len(HORIZONS),axis=0))*Rotation.from_rotvec(relative[...,3:].reshape(-1,3))).as_quat().reshape(-1,len(HORIZONS),4)
