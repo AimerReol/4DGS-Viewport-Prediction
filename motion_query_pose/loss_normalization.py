@@ -8,6 +8,7 @@ def main():
  assert json.loads((ROOT/'ours_preflight.json').read_text())['complete']
  for split in SPLITS:
   a=dict(np.load(DATA/'cache'/f'{split}_inputs.npz'));sup=Supervision(r,a);chosen=[]
+  # 仅从训练记录选取校准窗口，用保持起点位姿与真实未来位姿的渲染差异估计各时距的尺度。
   for u in np.unique(a['users'][a['split_train']]):
    ids=a['split_train'][a['users'][a['split_train']]==u]
    chosen.extend(ids[np.rint(np.linspace(0,len(ids)-1,RENDER['calibration_windows_per_record'])).astype(int)].tolist())

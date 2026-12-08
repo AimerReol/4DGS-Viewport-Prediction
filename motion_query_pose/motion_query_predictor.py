@@ -16,12 +16,14 @@ class Predictor(MemoryPredictor):
         if self.no_gaussian:
             features=features*d['gaussian_keep'][None,None]
         history=d['x'][ids];geometry=d['geometry'][ids];target=d['target'][ids]
+        # 用已观测头动产生所有时距的基础位姿预测。
         user=self.history(history)[1][-1]
         base=self.history_head(user).reshape(-1,len(self.horizons),6)
         if encoded is None:encoded=self.encode_scene(features,d['valid'],d['endpoint_frames'],d['endpoint_times'])
         horizon=history.new_tensor([h/10 for h in self.horizons]).view(1,-1,1).expand(len(ids),-1,-1)
         geometry_embedding=self.geometry_embed(geometry)
         h,_=self.graph(encoded[d['contexts'][ids]],d['edges'][target],d['valid'][target],user,horizon,geometry_embedding,None)
+        # 用目标锚点特征、相对观看几何和时距查询同一锚点的历史；MotionQuery 同时使用头动编码。
         if self.has_memory:
             frames=d['past_frames'][ids];times=d['past_times'][ids]
             pf=features[frames]
@@ -35,6 +37,7 @@ class Predictor(MemoryPredictor):
                 condition=query[...,:64]
             if d.get('disable_query_condition',False):condition=None
             h=h+self.memory(past,history[:,d['past_offsets']],query,times,condition)
+        # 检索沿时间维进行；此处在锚点维分配权重，包括可学习的空锚点，再计算位姿残差。
         values=torch.cat([h,geometry_embedding],-1)
         values=torch.cat([values,self.null_value.expand(len(ids),len(self.horizons),1,48)],2)
         available=torch.cat([d['valid'][target],torch.ones_like(target[...,None],dtype=torch.bool)],-1)

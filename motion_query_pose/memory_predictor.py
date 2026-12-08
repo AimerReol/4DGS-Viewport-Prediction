@@ -3,6 +3,7 @@ from torch import nn
 from .scene_graph_predictor import PosePredictor as Original
 from .temporal_encoding import Sequence, AnchorMemory
 
+# 将头动和局部场景序列编码器接入图模型，并为每个锚点建立可检索的历史记忆。
 class Predictor(Original):
     def __init__(self,method):
         super().__init__('EndpointTimeEdge');self.method_name=method

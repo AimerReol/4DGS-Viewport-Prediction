@@ -9,6 +9,7 @@ class TransformerMixer(nn.Module):
         mask=torch.ones(x.shape[1],x.shape[1],device=x.device,dtype=torch.bool).triu(1)
         return self.attention(x,x,x,attn_mask=mask,need_weights=False)[0]
 
+# 头动历史、锚点场景序列和记忆序列共用这套因果编码结构，各自学习参数。
 class Sequence(nn.Module):
     def __init__(self,kind,input_dim,dim):
         super().__init__();self.project=nn.Linear(input_dim,dim) if input_dim!=dim else nn.Identity()
@@ -47,6 +48,7 @@ class AnchorMemory(nn.Module):
         time=self.time(times[:,None].expand(-1,k,-1,-1).reshape(b*k,t,1))
         q=self.queries(query) if condition is None else self.queries[1](self.queries[0](query)+self.query_condition(condition))
         q=q.permute(0,2,1,3).reshape(b*k,h,32)
+        # 在单个锚点的时间维度上读取记忆，每个预测时距有独立查询。
         sequence,_=self.sequence(key+value+time)
         y=self.read(q,sequence,sequence,need_weights=False)[0]
         return self.output(y).reshape(b,k,h,32).permute(0,2,1,3)

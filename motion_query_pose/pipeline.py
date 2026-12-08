@@ -19,6 +19,7 @@ def runtime():
 def tensors(split,device='cuda'):
  import torch
  a=dict(np.load(DATA/'cache'/f'{split}_inputs.npz'));s=dict(np.load(PARENT/'cache/scene.npz'));d=dict(arrays=a,split=split)
+ # 将五秒观测分为五段，每段保留六个时刻；索引查缓存，相对秒数供时序编码使用。
  slots=np.arange(50).reshape(5,10)[:,np.rint(np.linspace(0,9,6)).astype(int)].reshape(-1)
  frames=a['origins'][:,None]-49+slots;times=np.broadcast_to(((slots-49)/10)[None,:,None],(len(frames),30,1)).copy().astype(np.float32)
  for k in ['x','geometry','y','target','contexts','y_scale','loss_scales']:d[k]=torch.as_tensor(a[k],device=device)

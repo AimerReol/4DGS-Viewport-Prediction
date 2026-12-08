@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib,json
 import numpy as np
+# 这里的偏移以 ViewGauss 的 10 Hz 帧为单位；GaussAV 的对应值为 6、15、30、60、90、150 帧。
 HORIZONS=np.array([2,5,10,20,30,50])
 def sha(path):
     h=hashlib.sha256()

@@ -15,6 +15,7 @@ PROJECT=Path(os.environ['MQP_BACKEND_DIR'])
 sys.path.insert(0,str(PROJECT))
 from aps import backend as be
 from aps.common import atomic_json as save,file_hash as sha,free_check
+# 本示例在 10 Hz 播放时间轴上构建场景缓存。GaussAV 的帧偏移、记忆索引和特征布局见 README。
 K=64;T=176;FPS=10;H=np.array([2,5,10,20,30,50])
 def status(stage,**kw):
     d=dict(stage=stage,pid=__import__('os').getpid(),updated_at=time.time(),**kw);save(ROOT/'preparation_status.json',d);print(json.dumps(d),flush=True)
@@ -53,6 +54,7 @@ def main():
     cfg=json.loads((SOURCE/'config.json').read_text());torch.set_num_threads(4);be.activate()
     model,_=be.restore_model(cfg,be.load_torch(checkpoint)['model'])
     for p in be.all_params(model):p.requires_grad_(False)
+    # 在规范空间抽样、聚类一次；特征只聚合抽样基元，完整渲染则保留所有基元。
     canonical_all=model._xyz.detach().cpu().numpy();valid=np.flatnonzero((model._opacity.sigmoid().detach().cpu().numpy().ravel()>=.005)&np.isfinite(canonical_all).all(1))
     assert len(valid)>=8192
     ids=np.sort(np.random.default_rng(20260929).choice(valid,8192,replace=False));canonical=canonical_all[ids].astype(float);sites,members=grouping(canonical)
@@ -63,6 +65,7 @@ def main():
     frames=np.unique(head['target']);needed=len(frames)*len(labels)*11*4;free_check(ROOT,5,needed)
     fieldfile=ROOT/'cache/render_fields.npy';tmp=fieldfile.with_suffix('.partial.npy')
     assert not fieldfile.exists(),'Inspect existing fields before resuming preparation'
+    # 仅为用到的目标帧缓存全场景渲染属性，保持每个高斯基元的行索引跨帧一致。
     field=np.lib.format.open_memmap(tmp,mode='w+',dtype=np.float32,shape=(len(frames),len(labels),11));frameidx={int(f):i for i,f in enumerate(frames)}
     np.savez_compressed(ROOT/'cache/render_index.npz',labels=labels,frames=frames,fake_depth=np.random.default_rng(2026101220).uniform(.5,1.5,len(labels)).astype(np.float32))
     rot=Rotation.from_quat(poses[:,:,3:].reshape(-1,4)).as_matrix().reshape(35,T,3,3)
@@ -76,6 +79,7 @@ def main():
             raw=be.deformed(model,float(t));x,s,q,o,sh=raw
             assert all(len(v)==len(labels) and torch.isfinite(v).all() for v in raw)
             R=quat(q);cov=R@torch.diag_embed((2*s).exp())@R.transpose(-1,-2);packed=pack(cov)
+            # ViewGauss 特征用线性尺度和上三角协方差；GaussAV 特征用对数尺度并先存三个对角项。
             vals=[x,torch.clamp(.28209479177387814*sh[:,0]+.5,0,1),packed,o.sigmoid(),s.exp()]
             for k,v in zip(arrays,vals):arrays[k].append(v[ids].cpu().numpy())
             if f in frameidx:field[frameidx[f]]=torch.cat([x,packed,o.sigmoid(),(2*s.mean(-1,keepdim=True)).exp()],-1).cpu().numpy()
@@ -91,6 +95,7 @@ def main():
     field.flush();del field;tmp.replace(fieldfile)
     arrays={k:np.asarray(v) for k,v in arrays.items()};xyz=arrays['xyz'].astype(float)
     np.savez_compressed(ROOT/'extracted.npz',**arrays,canonical=canonical,gaussian_ids=ids,poses=poses,reconstruction_times=source_time)
+    # 沿同一基元的时间序列求后向差分，再按固定成员汇总；每帧重算锚点的空间近邻。
     velocity=np.concatenate([np.zeros_like(xyz[:1]),np.diff(xyz,axis=0)]);acceleration=np.concatenate([np.zeros_like(xyz[:1]),np.diff(velocity,axis=0)])
     attr=np.concatenate([xyz,arrays['rgb'],arrays['cov'],arrays['opacity'],arrays['scale'],velocity,acceleration,np.linalg.norm(velocity,axis=-1,keepdims=True),xyz-canonical[None]],-1)
     raw_features=[];centers=[];radii=[];counts=[];edges=[]
@@ -101,6 +106,7 @@ def main():
     raw_features=np.array(raw_features);centers=np.array(centers);radii=np.array(radii);counts=np.array(counts)
     canonical_center=pool(canonical,members)[0];previous=np.maximum(np.arange(T)-5,0);disp=centers-centers[previous]
     primitive=np.concatenate([centers,np.broadcast_to(canonical_center,centers.shape),disp/np.maximum(np.arange(T)-previous,1)[:,None,None],disp],-1)
+    # 场景编码读取以目标帧结尾的六帧。时间偏移按当前数据集的采样率换算为秒。
     origins_one=np.arange(49,126);starts=np.repeat(origins_one,len(H));stops=(origins_one[:,None]+H).ravel()
     endpoints=stops[:,None]-np.arange(5,-1,-1);intervals=starts[:,None]+np.rint((stops-starts)[:,None]*np.linspace(0,1,6)).astype(int)
     used=np.unique(np.concatenate([endpoints.ravel(),intervals.ravel()]));fm,fs=raw_features[used].mean((0,1)),raw_features[used].std((0,1)).clip(1e-5);nm,ns=primitive[used].mean((0,1)),primitive[used].std((0,1)).clip(1e-5)
@@ -111,6 +117,7 @@ def main():
     for u,o,ff in zip(users,origins,target):
         cur=rot[u,o];rel=(world[ff]-poses[u,o,:3])@cur;distance=np.linalg.norm(rel,axis=-1,keepdims=True)
         geometry.append(np.concatenate([rel,rel/np.maximum(distance,.001),distance,radii[ff,:,None],np.log1p(counts[ff,:,None]),np.broadcast_to((H/FPS)[:,None,None],(len(H),64,1))],-1))
+    # 目标几何以预测起点的头部位姿为参考；每条历史记忆的几何使用该观测时刻的头部位姿。
     geometry=np.array(geometry,np.float32);slots=np.arange(50).reshape(5,10)[:,np.rint(np.linspace(0,9,6)).astype(int)].ravel();past_frames=origins[:,None]-49+slots
     observed=poses[users[:,None],past_frames];rotations=rot[users[:,None],past_frames]
     rel=np.einsum('btki,btij->btkj',world[past_frames]-observed[:,:,None,:3],rotations);distance=np.linalg.norm(rel,axis=-1,keepdims=True);past=np.concatenate([rel,rel/np.maximum(distance,.001),distance],-1)

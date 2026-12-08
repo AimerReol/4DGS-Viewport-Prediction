@@ -17,6 +17,7 @@ def geodesic_radians(pred, target):
     scalar = (aw*bw).squeeze(-1)-(a*b).sum(-1)
     return 2*torch.atan2(torch.linalg.vector_norm(vector,dim=-1),scalar.abs())
 
+# 还原相对位姿尺度，分别计算平移平方误差与 SO(3) 测地角平方误差，再按训练集尺度平衡。
 def pose_loss(pred_normalized, target_raw, output_scale, loss_scales):
     pred = pred_normalized*output_scale
     position = ((pred[...,:3]-target_raw[...,:3])**2).sum(-1).mean()/loss_scales[0]

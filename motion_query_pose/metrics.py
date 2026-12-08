@@ -20,6 +20,7 @@ def _angle_between(a, b):
     cosine = np.sum(a * b, axis=-1)
     return np.degrees(np.arctan2(sine, cosine))
 
+# 位置按轨迹原始单位计量；完整朝向的 SO(3) 误差和前向视线的夹角分别以度报告。
 def pose_errors(pred_position, pred_quaternion, true_position, true_quaternion):
     pp, tp = np.asarray(pred_position, np.float64), np.asarray(true_position, np.float64)
     pq, tq = _unit_quaternion(pred_quaternion), _unit_quaternion(true_quaternion)

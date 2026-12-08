@@ -44,6 +44,7 @@ class PosePredictor(nn.Module):
             self.time_embed=nn.Linear(1,32,bias=False)
             nn.init.zeros_(self.time_embed.weight)
 
+    # 每个锚点独立编码截止目标时刻的场景序列，用末帧输出表示该局部区域。
     def encode_scene(self,features,valid,frames=None,time_offsets=None):
         t,k=features.shape[:2]
         h=torch.relu(self.scene_embed(features))*valid[...,None]
@@ -58,6 +59,7 @@ class PosePredictor(nn.Module):
         hidden=torch.cat([self.scene_time(part)[1][-1] for part in seq.split(8192)],dim=0)
         return hidden.reshape(len(frames),k,32)*valid[frames[:,-1]][...,None]
 
+    # 在目标帧的近邻图上传播消息；权重在每个锚点的有效邻居之间归一化。
     def graph(self,h,edges,valid,user,horizon,geometry_embedding,relations,return_edges=False):
 
         b,s,k,_=h.shape
