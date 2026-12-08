@@ -9,7 +9,7 @@
 | [ViewGauss](https://github.com/Cedarleigh/ViewGauss-DataSet) | 10 Hz | 50 帧 | 1 帧 | 50° |
 | [GaussAV](https://github.com/hq2048/GaussAV) | 30 Hz | 150 帧 | 2 帧 | 80° |
 
-公开示例默认使用 ViewGauss 配置。两个数据集的时间对齐、轨迹划分和高斯特征编码见[完整实验设置](docs/dataset-settings.md)。
+公开示例默认使用 ViewGauss 配置。
 
 ## 代码入口
 
